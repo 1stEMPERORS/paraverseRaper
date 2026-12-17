@@ -20,8 +20,6 @@ while true; do
   -H 'Priority: u=0, i' \
   -H 'TE: trailers'
 
-  curl -s -s -s -s -s -s -o /dev/null -w "Status: %{http_code} | Req Time: %{time_total}s" 'https://example.com'
-
   echo " | Count: #$count | Total Elapsed: ${SECONDS}s"
   sleep 12
 done
