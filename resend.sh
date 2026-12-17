@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 count=0
 SECONDS=0
+batch_size=50 # 50 requests × 12s = 1 ntfy ping every 10 minutes
 
 while true; do
   ((count++))
@@ -19,7 +20,15 @@ while true; do
   -H 'Sec-Fetch-User: ?1' \
   -H 'Priority: u=0, i' \
   -H 'TE: trailers'
-
+  
   echo " | Count: #$count | Total Elapsed: ${SECONDS}s"
+
+  # Ping ntfy.sh every 50 requests (every 10 minutes)
+  if (( count % batch_size == 0 )); then
+    curl -s -H "Title: Resend Batch #$((count / batch_size))" \
+      -d "Count: #$count | Total Elapsed: ${SECONDS}s ($(TZ='Asia/Manila' date '+%I:%M %p PHT'))" \
+      ntfy.sh/0iCo0LvnU9IaNFEP > /dev/null
+  fi
+
   sleep 12
 done
