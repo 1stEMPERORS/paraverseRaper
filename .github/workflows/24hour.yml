@@ -1,37 +1,45 @@
-name: Run Resend 24/7 (Every 4 Hours PHT)
+name: Run Resend 24/7 (10x Workers)
 
 on:
   schedule:
-    # 12:00 AM PHT = 16:00 UTC
-    - cron: '0 16 * * *'
-    # 4:00 AM PHT = 20:00 UTC
-    - cron: '0 20 * * *'
-    # 8:00 AM PHT = 00:00 UTC
-    - cron: '0 0 * * *'
-    # 12:00 PM PHT = 04:00 UTC
-    - cron: '0 4 * * *'
-    # 4:00 PM PHT = 08:00 UTC
-    - cron: '0 8 * * *'
-    # 8:00 PM PHT = 12:00 UTC
-    - cron: '0 12 * * *'
+    - cron: '0 16 * * *' # 12:00 AM PHT
+    - cron: '0 20 * * *' # 4:00 AM PHT
+    - cron: '0 0 * * *'  # 8:00 AM PHT
+    - cron: '0 4 * * *'  # 12:00 PM PHT
+    - cron: '0 8 * * *'  # 4:00 PM PHT
+    - cron: '0 12 * * *' # 8:00 PM PHT
   workflow_dispatch:
 
 jobs:
   run-script:
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - name: Notify Start
+        if: matrix.worker == 1
         run: |
-          curl -H "Title: Resend Block Started (chrome cookies)" -d "resend.sh started at $(TZ='Asia/Manila' date '+%I:%M %p PHT')" ntfy.sh/0iCo0LvnU9IaNFEP
+          curl -H "Title: Resend Started (10x)" -d "10 workers started at $(TZ='Asia/Manila' date '+%I:%M %p PHT')" ntfy.sh/0iCo0LvnU9IaNFEP
 
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Run resend.sh for 4 hours
-        run: timeout 4h bash resend.sh || true
+        env:
+          WORKER: ${{ matrix.worker }}
+        run: |
+          sleep $(( ${{ matrix.worker }} - 1 ))
+          timeout 4h bash resend.sh || true
+
+      - name: Notify Worker Failure
+        if: failure()
+        run: |
+          curl -H "Title: Worker ${{ matrix.worker }} Failed" -H "Priority: high" -H "Tags: warning" -d "Worker #${{ matrix.worker }} crashed at $(TZ='Asia/Manila' date '+%I:%M %p PHT')" ntfy.sh/0iCo0LvnU9IaNFEP
 
       - name: Notify End
-        if: always()
+        if: always() && matrix.worker == 1
         run: |
-          curl -H "Title: Resend Block Finished (chrome cookies)" -d "resend.sh finished at $(TZ='Asia/Manila' date '+%I:%M %p PHT')" ntfy.sh/0iCo0LvnU9IaNFEP
+          curl -H "Title: Resend Finished (10x)" -d "10 workers finished at $(TZ='Asia/Manila' date '+%I:%M %p PHT')" ntfy.sh/0iCo0LvnU9IaNFEP
