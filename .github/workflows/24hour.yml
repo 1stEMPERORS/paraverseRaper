@@ -1,0 +1,37 @@
+name: Run Resend 24/7 (Every 4 Hours PHT)
+
+on:
+  schedule:
+    # 12:00 AM PHT = 16:00 UTC
+    - cron: '0 16 * * *'
+    # 4:00 AM PHT = 20:00 UTC
+    - cron: '0 20 * * *'
+    # 8:00 AM PHT = 00:00 UTC
+    - cron: '0 0 * * *'
+    # 12:00 PM PHT = 04:00 UTC
+    - cron: '0 4 * * *'
+    # 4:00 PM PHT = 08:00 UTC
+    - cron: '0 8 * * *'
+    # 8:00 PM PHT = 12:00 UTC
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+
+jobs:
+  run-script:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Notify Start
+        run: |
+          curl -H "Title: Resend Block Started (chrome cookies)" -d "resend.sh started at $(TZ='Asia/Manila' date '+%I:%M %p PHT')" ntfy.sh/0iCo0LvnU9IaNFEP
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run resend.sh for 4 hours
+        run: timeout 4h bash resend.sh || true
+
+      - name: Notify End
+        if: always()
+        run: |
+          curl -H "Title: Resend Block Finished (chrome cookies)" -d "resend.sh finished at $(TZ='Asia/Manila' date '+%I:%M %p PHT')" ntfy.sh/0iCo0LvnU9IaNFEP
