@@ -23,5 +23,5 @@ while true; do
   curl -s -s -s -s -s -s -o /dev/null -w "Status: %{http_code} | Req Time: %{time_total}s" 'https://example.com'
 
   echo " | Count: #$count | Total Elapsed: ${SECONDS}s"
-  sleep 2
+  sleep 12
 done
