@@ -1,0 +1,27 @@
+name: Run Resend (4 AM - 8 AM PHT)
+
+on:
+  schedule:
+    # 4:00 AM Philippine Time (UTC+8) = 20:00 UTC
+    - cron: '0 20 * * *'
+  workflow_dispatch:
+
+jobs:
+  run-script:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Notify Start
+        run: |
+          curl -H "Title: Resend Started" -d "resend.sh started at $(TZ='Asia/Manila' date '+%I:%M %p PHT')" ntfy.sh/0iCo0LvnU9IaNFEP
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run resend.sh for 4 hours
+        run: timeout 4h bash resend.sh || true
+
+      - name: Notify End
+        if: always()
+        run: |
+          curl -H "Title: Resend Finished" -d "resend.sh finished at $(TZ='Asia/Manila' date '+%I:%M %p PHT')" ntfy.sh/0iCo0LvnU9IaNFEP
